@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
       @click="toggle"
       class="flex w-full items-center justify-between gap-2 rounded-lg border bg-white text-left font-sans transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[#0F766E]/15"
       :class="[
-        compact ? 'px-2.5 py-1.5 text-[12px]' : 'px-3 py-2 text-[13px]',
+        compact ? 'px-2.5 py-2 sm:py-1.5 text-[13px] sm:text-[12px]' : 'px-3 py-2 text-[14px] sm:text-[13px]',
         isOpen
           ? 'border-[#0F766E] ring-2 focus:ring-[#0F766E]/15 ring-[#0F766E]/15'
           : 'border-black/10 hover:border-black/20'
@@ -127,7 +127,7 @@ onBeforeUnmount(() => {
       <div
         v-if="isOpen"
         role="listbox"
-        class="absolute z-50 mt-1 min-w-full w-max max-w-[320px] overflow-hidden rounded-lg border border-black/10 bg-white shadow-[0_8px_24px_-4px_rgba(17,24,39,0.12),0_2px_6px_-2px_rgba(17,24,39,0.06)]"
+        class="absolute z-50 mt-1 min-w-full w-max max-w-[min(320px,calc(100vw-2rem))] overflow-hidden rounded-lg border border-black/10 bg-white shadow-[0_8px_24px_-4px_rgba(17,24,39,0.12),0_2px_6px_-2px_rgba(17,24,39,0.06)]"
         :class="alignRight ? 'right-0' : 'left-0'"
       >
         <div v-if="searchable" class="border-b border-black/5 p-2">

@@ -62,7 +62,7 @@ function triggerPrint() {
         </div>
 
         <!-- Centered A4 Sheet -->
-        <div class="flex-1 overflow-auto p-6 sm:p-10 flex justify-center">
+        <div class="flex-1 overflow-auto p-3 sm:p-8 flex justify-start sm:justify-center">
           <div class="shrink-0">
             <BillSheetPrint :invoice="invoice" :company="company" />
           </div>

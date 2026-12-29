@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useBillingStore } from '@/composables/useBillingStore'
 import { INDIAN_STATES } from '@/data/indianStates'
 import { createBlankLineItem } from '@/domain/invoiceFactory'
@@ -32,6 +32,31 @@ const company = store.company
 const showSellerPanel = ref(false)
 const showBankPanel = ref(false)
 const previewZoom = ref(0.6)
+const userAdjustedZoom = ref(false)
+
+function computeResponsiveZoom() {
+  if (typeof window === 'undefined') return 0.6
+  const w = window.innerWidth
+  if (w >= 1280) return 0.6
+  // A4 width is ~794px; leave comfortable mat padding
+  const available = Math.max(260, w - 56)
+  return Math.max(0.32, Math.min(0.82, Math.floor((available / 794) * 100) / 100))
+}
+
+function handleResize() {
+  if (!userAdjustedZoom.value) {
+    previewZoom.value = computeResponsiveZoom()
+  }
+}
+
+onMounted(() => {
+  previewZoom.value = computeResponsiveZoom()
+  window.addEventListener('resize', handleResize)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize)
+})
 
 const docTypeOptions: SelectOption[] = [
   { value: 'TAX INVOICE', label: 'Tax invoice' },
@@ -85,11 +110,13 @@ const taxLabel = computed(() => {
 })
 
 function zoomIn() {
+  userAdjustedZoom.value = true
   previewZoom.value = Math.min(1, Math.round((previewZoom.value + 0.08) * 100) / 100)
 }
 
 function zoomOut() {
-  previewZoom.value = Math.max(0.44, Math.round((previewZoom.value - 0.08) * 100) / 100)
+  userAdjustedZoom.value = true
+  previewZoom.value = Math.max(0.32, Math.round((previewZoom.value - 0.08) * 100) / 100)
 }
 
 function onSellerStateChange(code: string | number) {
@@ -190,25 +217,25 @@ function printNow() {
   <!-- Single-Page Print Studio (hidden during print) -->
   <div class="no-print min-h-screen flex flex-col bg-[#F5F6F7] text-[#111827] animate-studio-in">
     <!-- Quiet Solid Header -->
-    <header class="sticky top-0 z-30 border-b border-black/[0.08] bg-white">
-      <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 px-6 py-3">
+    <header class="sticky top-0 z-30 border-b border-black/[0.08] bg-white pt-[env(safe-area-inset-top)]">
+      <div class="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6 py-3">
         <!-- Wordmark -->
-        <div class="flex items-center gap-3 min-w-0">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#111827] text-white text-[12px] font-semibold tracking-tight">
             MF
           </div>
           <div class="min-w-0">
-            <h1 class="text-[15px] font-semibold leading-tight tracking-[-0.015em] text-[#111827] truncate">
+            <h1 class="text-[14px] sm:text-[15px] font-semibold leading-tight tracking-[-0.015em] text-[#111827] truncate">
               {{ company.name }}
             </h1>
-            <p class="text-[12px] text-[#6B7280] leading-tight truncate">
+            <p class="text-[11px] sm:text-[12px] text-[#6B7280] leading-tight truncate">
               {{ company.tagline }}
             </p>
           </div>
         </div>
 
         <!-- Quiet Total & Actions -->
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
           <div class="hidden md:flex items-center gap-3 pr-3 mr-1 border-r border-black/10 text-[13px] tabular-nums">
             <span class="flex items-center gap-1.5 text-[#4B5563]">
               <span class="h-1.5 w-1.5 rounded-full bg-[#0F766E]" />
@@ -219,17 +246,17 @@ function printNow() {
             </span>
           </div>
 
-          <button type="button" class="mf-btn-secondary py-1.5" @click="resetBill">
+          <button type="button" class="mf-btn-secondary py-1.5 px-2.5 sm:px-3.5 min-h-[38px]" aria-label="New bill" @click="resetBill">
             <RotateCcw class="h-4 w-4 text-[#6B7280]" :stroke-width="1.5" />
             <span class="hidden sm:inline">New bill</span>
           </button>
 
-          <button type="button" class="mf-btn-secondary py-1.5" @click="store.openPrintPreview()">
+          <button type="button" class="hidden xl:inline-flex mf-btn-secondary py-1.5 min-h-[38px]" @click="store.openPrintPreview()">
             <Eye class="h-4 w-4 text-[#6B7280]" :stroke-width="1.5" />
-            <span class="hidden sm:inline">Preview</span>
+            <span>Preview</span>
           </button>
 
-          <button type="button" class="mf-btn-primary py-1.5" @click="printNow">
+          <button type="button" class="hidden xl:inline-flex mf-btn-primary py-1.5 min-h-[38px]" @click="printNow">
             <Printer class="h-4 w-4" :stroke-width="1.5" />
             <span>Print PDF</span>
           </button>
@@ -238,12 +265,12 @@ function printNow() {
     </header>
 
     <!-- Main Split Studio -->
-    <main class="mx-auto w-full max-w-[1600px] flex-1 px-6 py-6">
-      <div class="grid grid-cols-1 xl:grid-cols-[minmax(520px,1fr)_548px] gap-6 items-start">
+    <main class="mx-auto w-full max-w-[1600px] flex-1 px-3.5 sm:px-6 pt-4 sm:pt-6 pb-28 xl:pb-6">
+      <div class="grid grid-cols-1 xl:grid-cols-[minmax(520px,1fr)_548px] gap-4 sm:gap-6 items-start">
         <!-- LEFT: Form Column -->
         <div class="space-y-4">
           <!-- 1. Bill Details -->
-          <section class="mf-card p-5 space-y-4">
+          <section class="mf-card p-4 sm:p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <h2 class="text-[14px] font-semibold tracking-[-0.01em] text-[#111827]">
                 Bill details
@@ -321,7 +348,7 @@ function printNow() {
           </section>
 
           <!-- 2. Buyer -->
-          <section class="mf-card p-5 space-y-4">
+          <section class="mf-card p-4 sm:p-5 space-y-4">
             <h2 class="text-[14px] font-semibold tracking-[-0.01em] text-[#111827]">
               Buyer
             </h2>
@@ -368,14 +395,14 @@ function printNow() {
           </section>
 
           <!-- 3. Items -->
-          <section class="mf-card p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
+          <section class="mf-card p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h2 class="text-[14px] font-semibold tracking-[-0.01em] text-[#111827]">
                 Items
               </h2>
 
-              <div class="flex flex-wrap items-center gap-2">
-                <div class="w-56">
+              <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <div class="flex-1 sm:flex-none sm:w-56 min-w-[160px]">
                   <CustomSelect
                     :model-value="quickPickId"
                     :options="presetProductOptions"
@@ -386,7 +413,7 @@ function printNow() {
                     @update:model-value="addFromPreset"
                   />
                 </div>
-                <button type="button" class="mf-btn-secondary py-1.5 text-[12px]" @click="addBlankItem">
+                <button type="button" class="mf-btn-secondary py-2 sm:py-1.5 text-[12px] shrink-0" @click="addBlankItem">
                   <Plus class="h-3.5 w-3.5 text-[#6B7280]" :stroke-width="1.5" />
                   <span>Add row</span>
                 </button>
@@ -399,17 +426,17 @@ function printNow() {
                 :key="item.id"
                 class="rounded-lg border border-black/[0.08] bg-[#F9FAFB] p-3 space-y-3"
               >
-                <div class="flex items-center gap-2">
-                  <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white border border-black/10 text-[12px] font-medium text-[#4B5563] tabular-nums">
+                <div class="flex items-start sm:items-center gap-2">
+                  <span class="mt-2 sm:mt-0 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white border border-black/10 text-[12px] font-medium text-[#4B5563] tabular-nums">
                     {{ idx + 1 }}
                   </span>
                   <div class="grid flex-1 grid-cols-1 sm:grid-cols-2 gap-2">
                     <input v-model="item.description" type="text" class="mf-input font-medium" placeholder="Description of goods" />
-                    <input v-model="item.subtitle" type="text" class="mf-input text-[12px]" placeholder="Pack note (optional)" />
+                    <input v-model="item.subtitle" type="text" class="mf-input text-[14px] sm:text-[12px]" placeholder="Pack note (optional)" />
                   </div>
                   <button
                     type="button"
-                    class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9CA3AF] transition-colors duration-150 hover:bg-red-50 hover:text-red-600"
+                    class="inline-flex h-9 w-9 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg text-[#9CA3AF] transition-colors duration-150 hover:bg-red-50 hover:text-red-600"
                     aria-label="Remove item"
                     @click="removeItem(idx)"
                   >
@@ -417,7 +444,7 @@ function printNow() {
                   </button>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 pl-8">
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:pl-8">
                   <div>
                     <label class="text-[11px] font-medium text-[#6B7280] block mb-1">HSN</label>
                     <input v-model="item.hsn" type="text" class="mf-input py-1.5 text-[12px] tabular-nums" />
@@ -725,6 +752,39 @@ function printNow() {
         </div>
       </div>
     </main>
+  </div>
+
+  <!-- Sticky Mobile Bottom Action Bar (< 1280px) -->
+  <div class="no-print xl:hidden fixed inset-x-0 bottom-0 z-30 border-t border-black/10 bg-white/95 backdrop-blur-md px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_-4px_rgba(17,24,39,0.08)]">
+    <div class="mx-auto flex max-w-2xl items-center justify-between gap-3">
+      <div class="min-w-0 tabular-nums">
+        <div class="text-[11px] font-medium text-[#6B7280] leading-tight">
+          {{ taxLabel }} total
+        </div>
+        <div class="text-[16px] font-semibold text-[#111827] leading-tight truncate">
+          <NumberTicker :value="totals.grandTotal" prefix="₹ " :decimals="2" :duration="320" indian-format />
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          class="mf-btn-secondary min-h-[44px] px-3.5"
+          @click="store.openPrintPreview()"
+        >
+          <Eye class="h-4 w-4 text-[#6B7280]" :stroke-width="1.5" />
+          <span>Preview</span>
+        </button>
+        <button
+          type="button"
+          class="mf-btn-primary min-h-[44px] px-4"
+          @click="printNow"
+        >
+          <Printer class="h-4 w-4" :stroke-width="1.5" />
+          <span>Print</span>
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Full-screen Preview Modal -->
