@@ -9,26 +9,24 @@ export default {
       fontFamily: {
         display: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+        mono: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
       },
       colors: {
         clinical: {
-          canvas: '#F4F7F9',
+          canvas: '#F5F6F7',
           surface: '#FFFFFF',
-          border: '#E2E8F0',
-          ink: '#0B1526',
-          muted: '#475569',
+          border: '#E5E7EB',
+          ink: '#111827',
+          muted: '#6B7280',
           teal: '#0F766E',
-          'teal-dark': '#0D5D56',
+          'teal-dark': '#0D625B',
           'teal-soft': '#F0FDFA',
-          'teal-ring': '#99F6E4',
-          blue: '#1E40AF',
-          amber: '#B45309'
+          'teal-ring': '#99F6E4'
         }
       },
       boxShadow: {
-        clinical: '0 1px 2px 0 rgba(11, 21, 38, 0.04), 0 4px 16px -4px rgba(11, 21, 38, 0.06)',
-        sheet: '0 8px 32px -8px rgba(11, 21, 38, 0.14), 0 2px 6px -2px rgba(11, 21, 38, 0.06)'
+        clinical: '0 1px 2px rgba(17, 24, 39, 0.04)',
+        sheet: '0 12px 32px -8px rgba(17, 24, 39, 0.28), 0 1px 3px rgba(17, 24, 39, 0.12)'
       }
     }
   },

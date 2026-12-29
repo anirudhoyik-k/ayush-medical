@@ -6,7 +6,6 @@ import { createBlankLineItem } from '@/domain/invoiceFactory'
 import { calculateInvoiceTotals, lineAmount } from '@/domain/taxEngine'
 import { formatINR } from '@/domain/formatters'
 
-import DotPattern from '@/components/ui/DotPattern.vue'
 import NumberTicker from '@/components/ui/NumberTicker.vue'
 import CustomSelect, { type SelectOption } from '@/components/ui/CustomSelect.vue'
 import BillSheetPrint from '@/components/billing/BillSheetPrint.vue'
@@ -20,14 +19,10 @@ import {
   Plus,
   Trash2,
   ChevronDown,
-  PackagePlus,
   ZoomIn,
   ZoomOut,
   Maximize2,
-  Building2,
-  FileText,
-  Landmark,
-  Layers
+  Upload
 } from 'lucide-vue-next'
 
 const store = useBillingStore()
@@ -36,20 +31,20 @@ const company = store.company
 
 const showSellerPanel = ref(false)
 const showBankPanel = ref(false)
-const previewZoom = ref(0.62)
+const previewZoom = ref(0.6)
 
 const docTypeOptions: SelectOption[] = [
-  { value: 'TAX INVOICE', label: 'TAX INVOICE' },
-  { value: 'SALES ORDER', label: 'SALES ORDER' },
-  { value: 'PROFORMA INVOICE', label: 'PROFORMA INVOICE' },
-  { value: 'QUOTATION', label: 'QUOTATION' }
+  { value: 'TAX INVOICE', label: 'Tax invoice' },
+  { value: 'SALES ORDER', label: 'Sales order' },
+  { value: 'PROFORMA INVOICE', label: 'Proforma invoice' },
+  { value: 'QUOTATION', label: 'Quotation' }
 ]
 
 const taxModeOptions: SelectOption[] = [
-  { value: 'auto', label: 'Auto (by State Code)' },
-  { value: 'igst', label: 'IGST (Inter-State)' },
-  { value: 'cgst_sgst', label: 'CGST + SGST (Intra-State)' },
-  { value: 'none', label: 'No Tax / Exempt' }
+  { value: 'auto', label: 'Auto by state code' },
+  { value: 'igst', label: 'IGST (inter-state)' },
+  { value: 'cgst_sgst', label: 'CGST + SGST (intra-state)' },
+  { value: 'none', label: 'No tax / exempt' }
 ]
 
 const gstRateOptions: SelectOption[] = [
@@ -63,7 +58,7 @@ const gstRateOptions: SelectOption[] = [
 const stateOptions = computed<SelectOption[]>(() =>
   INDIAN_STATES.map((st) => ({
     value: st.code,
-    label: `${st.code} — ${st.name}`
+    label: `${st.code} · ${st.name}`
   }))
 )
 
@@ -83,12 +78,18 @@ const totals = computed(() =>
   calculateInvoiceTotals(invoice.value, company.stateCode)
 )
 
+const taxLabel = computed(() => {
+  if (totals.value.appliedTaxType === 'igst') return 'IGST'
+  if (totals.value.appliedTaxType === 'cgst_sgst') return 'CGST + SGST'
+  return 'Exempt'
+})
+
 function zoomIn() {
   previewZoom.value = Math.min(1, Math.round((previewZoom.value + 0.08) * 100) / 100)
 }
 
 function zoomOut() {
-  previewZoom.value = Math.max(0.45, Math.round((previewZoom.value - 0.08) * 100) / 100)
+  previewZoom.value = Math.max(0.44, Math.round((previewZoom.value - 0.08) * 100) / 100)
 }
 
 function onSellerStateChange(code: string | number) {
@@ -111,13 +112,13 @@ function handleImageUpload(e: Event, field: 'logoDataUrl' | 'signatureDataUrl') 
   const file = (e.target as HTMLInputElement).files?.[0]
   if (!file) return
   if (file.size > 1024 * 1024 * 1.5) {
-    store.notify('Image too large — keep under 1.5 MB')
+    store.notify('Keep image under 1.5 MB')
     return
   }
   const reader = new FileReader()
   reader.onload = () => {
     company[field] = String(reader.result)
-    store.notify(field === 'logoDataUrl' ? 'Logo added to letterhead' : 'Signature added to bill')
+    store.notify(field === 'logoDataUrl' ? 'Logo added' : 'Signature added')
   }
   reader.readAsDataURL(file)
 }
@@ -175,7 +176,7 @@ function switchPriceTier(tier: 'wholesale' | 'retail') {
 function resetBill() {
   company.nextSequence = Math.max(company.nextSequence + 1, 1)
   store.startNewInvoice()
-  store.notify(`Started fresh bill ${invoice.value.voucherNo}`)
+  store.notify(`New bill ${invoice.value.voucherNo}`)
 }
 
 function printNow() {
@@ -186,124 +187,76 @@ function printNow() {
 </script>
 
 <template>
-  <!-- Single-Page Clinical Print Studio (hidden during print) -->
-  <div class="no-print min-h-screen flex flex-col bg-clinical-canvas relative overflow-x-clip">
-    <!-- Subtle Atmospheric Blueprint Dots & Top Glow -->
-    <div
-      aria-hidden="true"
-      class="pointer-events-none fixed inset-x-0 top-0 h-[420px]"
-      style="background: radial-gradient(ellipse 70% 55% at 25% 0%, rgba(15,118,110,0.09), transparent 70%), radial-gradient(ellipse 50% 45% at 85% 0%, rgba(30,64,175,0.07), transparent 65%);"
-    />
-    <DotPattern />
-
-    <!-- Animated Top Rim Line -->
-    <div class="rim-accent h-[2.5px] w-full shrink-0 relative z-40" />
-
-    <!-- Frosted Command Bar -->
-    <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl animate-rise">
-      <div class="mx-auto flex max-w-[1620px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <!-- Animated Radiograph Brand Mark -->
-        <div class="flex items-center gap-3.5 min-w-0">
-          <div
-            class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-clinical-ink text-teal-300 shadow-[0_8px_22px_-8px_rgba(11,21,38,0.55)] overflow-hidden"
-          >
-            <!-- Scanning beam animation -->
-            <span
-              aria-hidden="true"
-              class="scan-beam pointer-events-none absolute inset-x-1.5 h-[1.5px] rounded-full bg-teal-300 shadow-[0_0_8px_rgba(94,234,212,0.9)]"
-            />
-            <span class="font-display text-sm font-bold tracking-tight text-white relative z-10">MF</span>
+  <!-- Single-Page Print Studio (hidden during print) -->
+  <div class="no-print min-h-screen flex flex-col bg-[#F5F6F7] text-[#111827] animate-studio-in">
+    <!-- Quiet Solid Header -->
+    <header class="sticky top-0 z-30 border-b border-black/[0.08] bg-white">
+      <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4 px-6 py-3">
+        <!-- Wordmark -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#111827] text-white text-[12px] font-semibold tracking-tight">
+            MF
           </div>
           <div class="min-w-0">
-            <h1 class="font-display text-[19px] font-semibold leading-tight tracking-tight text-clinical-ink truncate">
+            <h1 class="text-[15px] font-semibold leading-tight tracking-[-0.015em] text-[#111827] truncate">
               {{ company.name }}
             </h1>
-            <p class="text-[11px] font-medium text-clinical-teal truncate">
-              {{ company.tagline }} · {{ company.subTagline }}
+            <p class="text-[12px] text-[#6B7280] leading-tight truncate">
+              {{ company.tagline }}
             </p>
           </div>
         </div>
 
-        <!-- Live Total + Actions -->
-        <div class="flex items-center gap-2 sm:gap-2.5">
-          <!-- Animated Total Pill -->
-          <div class="hidden md:flex items-center gap-3 rounded-xl border border-slate-200/90 bg-slate-50/80 px-3.5 py-1.5">
-            <span
-              class="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider"
-              :class="
-                totals.appliedTaxType === 'igst'
-                  ? 'text-blue-700'
-                  : totals.appliedTaxType === 'cgst_sgst'
-                    ? 'text-clinical-teal-dark'
-                    : 'text-slate-500'
-              "
-            >
-              <span
-                class="h-1.5 w-1.5 rounded-full"
-                :class="
-                  totals.appliedTaxType === 'igst'
-                    ? 'bg-blue-600'
-                    : totals.appliedTaxType === 'cgst_sgst'
-                      ? 'bg-teal-600'
-                      : 'bg-slate-400'
-                "
-              />
-              {{
-                totals.appliedTaxType === 'igst'
-                  ? 'IGST'
-                  : totals.appliedTaxType === 'cgst_sgst'
-                    ? 'CGST+SGST'
-                    : 'Exempt'
-              }}
+        <!-- Quiet Total & Actions -->
+        <div class="flex items-center gap-2">
+          <div class="hidden md:flex items-center gap-3 pr-3 mr-1 border-r border-black/10 text-[13px] tabular-nums">
+            <span class="flex items-center gap-1.5 text-[#4B5563]">
+              <span class="h-1.5 w-1.5 rounded-full bg-[#0F766E]" />
+              {{ taxLabel }}
             </span>
-            <span class="h-3.5 w-px bg-slate-200" />
-            <span class="font-mono text-sm font-semibold text-clinical-ink tabular-nums">
-              <NumberTicker :value="totals.grandTotal" prefix="₹ " :decimals="2" :duration="420" indian-format />
+            <span class="font-semibold text-[#111827]">
+              <NumberTicker :value="totals.grandTotal" prefix="₹ " :decimals="2" :duration="360" indian-format />
             </span>
           </div>
 
-          <button type="button" class="mf-btn-secondary py-2 text-xs sm:text-sm" @click="resetBill">
-            <RotateCcw class="h-3.5 w-3.5" />
-            <span class="hidden sm:inline">New Bill</span>
+          <button type="button" class="mf-btn-secondary py-1.5" @click="resetBill">
+            <RotateCcw class="h-4 w-4 text-[#6B7280]" :stroke-width="1.5" />
+            <span class="hidden sm:inline">New bill</span>
           </button>
 
-          <button type="button" class="mf-btn-secondary py-2 text-xs sm:text-sm" @click="store.openPrintPreview()">
-            <Eye class="h-3.5 w-3.5" />
+          <button type="button" class="mf-btn-secondary py-1.5" @click="store.openPrintPreview()">
+            <Eye class="h-4 w-4 text-[#6B7280]" :stroke-width="1.5" />
             <span class="hidden sm:inline">Preview</span>
           </button>
 
-          <button type="button" class="mf-btn-teal py-2 text-xs sm:text-sm" @click="printNow">
-            <Printer class="h-4 w-4" />
-            <span>Print / Save PDF</span>
+          <button type="button" class="mf-btn-primary py-1.5" @click="printNow">
+            <Printer class="h-4 w-4" :stroke-width="1.5" />
+            <span>Print PDF</span>
           </button>
         </div>
       </div>
     </header>
 
     <!-- Main Split Studio -->
-    <main class="relative z-10 mx-auto w-full max-w-[1620px] flex-1 px-4 py-5 sm:px-6 lg:py-6">
-      <div class="grid grid-cols-1 xl:grid-cols-[minmax(500px,1fr)_560px] gap-6 items-start">
-        <!-- LEFT: Staggered Studio Editor -->
+    <main class="mx-auto w-full max-w-[1600px] flex-1 px-6 py-6">
+      <div class="grid grid-cols-1 xl:grid-cols-[minmax(520px,1fr)_548px] gap-6 items-start">
+        <!-- LEFT: Form Column -->
         <div class="space-y-4">
           <!-- 1. Bill Details -->
-          <section class="mf-card rounded-2xl p-4 sm:p-5 space-y-3.5 animate-rise delay-1">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-clinical-teal">
-                  <FileText class="h-4 w-4" />
-                </span>
-                <h2 class="font-display text-base font-semibold text-clinical-ink">Bill Details</h2>
-              </div>
+          <section class="mf-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h2 class="text-[14px] font-semibold tracking-[-0.01em] text-[#111827]">
+                Bill details
+              </h2>
 
-              <!-- Animated Pill Switch -->
-              <div class="inline-flex rounded-xl border border-slate-200/80 bg-slate-100/80 p-0.5">
+              <div class="inline-flex rounded-lg border border-black/10 bg-[#F5F6F7] p-0.5">
                 <button
                   type="button"
-                  class="rounded-lg px-3 py-1 text-xs font-semibold transition-all duration-200"
+                  class="rounded-md px-3 py-1 text-[12px] font-medium transition-colors duration-150"
                   :class="
                     invoice.priceTier === 'wholesale'
-                      ? 'bg-white text-clinical-teal-dark shadow-sm'
-                      : 'text-slate-500 hover:text-clinical-ink'
+                      ? 'bg-white text-[#111827] shadow-sm'
+                      : 'text-[#6B7280] hover:text-[#111827]'
                   "
                   @click="switchPriceTier('wholesale')"
                 >
@@ -311,11 +264,11 @@ function printNow() {
                 </button>
                 <button
                   type="button"
-                  class="rounded-lg px-3 py-1 text-xs font-semibold transition-all duration-200"
+                  class="rounded-md px-3 py-1 text-[12px] font-medium transition-colors duration-150"
                   :class="
                     invoice.priceTier === 'retail'
-                      ? 'bg-white text-clinical-teal-dark shadow-sm'
-                      : 'text-slate-500 hover:text-clinical-ink'
+                      ? 'bg-white text-[#111827] shadow-sm'
+                      : 'text-[#6B7280] hover:text-[#111827]'
                   "
                   @click="switchPriceTier('retail')"
                 >
@@ -324,187 +277,175 @@ function printNow() {
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label class="mf-label">Document Type</label>
+                <label class="mf-label">Document type</label>
                 <CustomSelect
                   v-model="invoice.documentType"
                   :options="docTypeOptions"
                 />
               </div>
               <div>
-                <label class="mf-label">Voucher No.</label>
-                <input v-model="invoice.voucherNo" type="text" class="mf-input font-mono" />
+                <label class="mf-label">Voucher no.</label>
+                <input v-model="invoice.voucherNo" type="text" class="mf-input tabular-nums" />
               </div>
               <div>
                 <label class="mf-label">Date</label>
-                <input v-model="invoice.date" type="date" class="mf-input font-mono" />
+                <input v-model="invoice.date" type="date" class="mf-input tabular-nums" />
               </div>
               <div>
-                <label class="mf-label">Mode / Terms of Payment</label>
-                <input v-model="invoice.paymentTerms" type="text" class="mf-input" />
+                <label class="mf-label">Payment terms</label>
+                <input v-model="invoice.paymentTerms" type="text" class="mf-input" placeholder="100% against invoice" />
               </div>
               <div>
-                <label class="mf-label">Buyer's Ref. / Order No.</label>
-                <input v-model="invoice.buyerRefNo" type="text" class="mf-input font-mono" />
+                <label class="mf-label">Buyer ref. / order no.</label>
+                <input v-model="invoice.buyerRefNo" type="text" class="mf-input tabular-nums" />
               </div>
               <div>
-                <label class="mf-label">Other References</label>
-                <input v-model="invoice.otherReferences" type="text" class="mf-input" placeholder="Optional PO" />
+                <label class="mf-label">Other references</label>
+                <input v-model="invoice.otherReferences" type="text" class="mf-input" placeholder="Optional" />
               </div>
               <div>
-                <label class="mf-label">Dispatched Through</label>
-                <input v-model="invoice.dispatchedThrough" type="text" class="mf-input" placeholder="Courier / Hand" />
+                <label class="mf-label">Dispatched through</label>
+                <input v-model="invoice.dispatchedThrough" type="text" class="mf-input" placeholder="Courier or hand" />
               </div>
               <div>
                 <label class="mf-label">Destination</label>
-                <input v-model="invoice.destination" type="text" class="mf-input" placeholder="City / Hospital" />
+                <input v-model="invoice.destination" type="text" class="mf-input" placeholder="City" />
               </div>
               <div>
-                <label class="mf-label">Terms of Delivery</label>
+                <label class="mf-label">Terms of delivery</label>
                 <input v-model="invoice.termsOfDelivery" type="text" class="mf-input" placeholder="Door delivery" />
               </div>
             </div>
           </section>
 
-          <!-- 2. Buyer (Bill to) -->
-          <section class="mf-card rounded-2xl p-4 sm:p-5 space-y-3.5 animate-rise delay-2">
-            <div class="flex items-center gap-2">
-              <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
-                <Building2 class="h-4 w-4" />
-              </span>
-              <h2 class="font-display text-base font-semibold text-clinical-ink">Buyer (Bill to)</h2>
-            </div>
+          <!-- 2. Buyer -->
+          <section class="mf-card p-5 space-y-4">
+            <h2 class="text-[14px] font-semibold tracking-[-0.01em] text-[#111827]">
+              Buyer
+            </h2>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="mf-label">Hospital / Clinic / Doctor Name</label>
+                <label class="mf-label">Hospital, clinic, or doctor</label>
                 <input v-model="invoice.buyer.name" type="text" class="mf-input" placeholder="Enter buyer name" />
               </div>
               <div>
-                <label class="mf-label">Department / Facility</label>
-                <input v-model="invoice.buyer.facility" type="text" class="mf-input" placeholder="Optional (e.g. Radiology Dept)" />
+                <label class="mf-label">Department</label>
+                <input v-model="invoice.buyer.facility" type="text" class="mf-input" placeholder="Radiology (optional)" />
               </div>
               <div>
-                <label class="mf-label">Street Address</label>
+                <label class="mf-label">Street address</label>
                 <input v-model="invoice.buyer.address" type="text" class="mf-input" placeholder="Address line" />
               </div>
               <div>
-                <label class="mf-label">City &amp; PIN</label>
+                <label class="mf-label">City and PIN</label>
                 <input v-model="invoice.buyer.cityPin" type="text" class="mf-input" placeholder="City - PIN" />
               </div>
               <div>
-                <label class="mf-label">State &amp; GST Code</label>
+                <label class="mf-label">State and GST code</label>
                 <CustomSelect
                   :model-value="invoice.buyer.stateCode"
                   :options="stateOptions"
                   searchable
-                  mono
                   @update:model-value="onBuyerStateChange"
                 />
               </div>
               <div>
-                <label class="mf-label">Buyer GSTIN / ID (Optional)</label>
-                <input v-model="invoice.buyer.gstin" type="text" class="mf-input font-mono uppercase" placeholder="Optional" />
+                <label class="mf-label">GSTIN or ID</label>
+                <input v-model="invoice.buyer.gstin" type="text" class="mf-input uppercase tabular-nums" placeholder="Optional" />
               </div>
               <div>
-                <label class="mf-label">Contact Person</label>
+                <label class="mf-label">Contact person</label>
                 <input v-model="invoice.buyer.contactPerson" type="text" class="mf-input" placeholder="Optional" />
               </div>
               <div>
                 <label class="mf-label">Phone</label>
-                <input v-model="invoice.buyer.phone" type="tel" class="mf-input font-mono" placeholder="+91 ..." />
+                <input v-model="invoice.buyer.phone" type="tel" class="mf-input tabular-nums" placeholder="+91" />
               </div>
             </div>
           </section>
 
-          <!-- 3. Items & Tax -->
-          <section class="mf-card rounded-2xl p-4 sm:p-5 space-y-3.5 animate-rise delay-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-50 text-clinical-teal">
-                  <Layers class="h-4 w-4" />
-                </span>
-                <h2 class="font-display text-base font-semibold text-clinical-ink">Items &amp; Supplies</h2>
-              </div>
+          <!-- 3. Items -->
+          <section class="mf-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h2 class="text-[14px] font-semibold tracking-[-0.01em] text-[#111827]">
+                Items
+              </h2>
 
               <div class="flex flex-wrap items-center gap-2">
-                <div class="flex items-center gap-1.5 w-60">
-                  <PackagePlus class="h-4 w-4 shrink-0 text-clinical-teal" />
+                <div class="w-56">
                   <CustomSelect
                     :model-value="quickPickId"
                     :options="presetProductOptions"
-                    placeholder="+ Quick-add X-ray supply…"
+                    placeholder="Add from catalog"
                     compact
                     searchable
                     align-right
                     @update:model-value="addFromPreset"
                   />
                 </div>
-                <button type="button" class="mf-btn-secondary py-1.5 text-xs" @click="addBlankItem">
-                  <Plus class="h-3.5 w-3.5" />
-                  <span>Add Row</span>
+                <button type="button" class="mf-btn-secondary py-1.5 text-[12px]" @click="addBlankItem">
+                  <Plus class="h-3.5 w-3.5 text-[#6B7280]" :stroke-width="1.5" />
+                  <span>Add row</span>
                 </button>
               </div>
             </div>
 
-            <!-- Animated Line Item List -->
-            <TransitionGroup name="item-list" tag="div" class="space-y-2.5">
+            <TransitionGroup name="item-list" tag="div" class="space-y-3">
               <div
                 v-for="(item, idx) in invoice.items"
                 :key="item.id"
-                class="group rounded-xl border border-slate-200/90 bg-slate-50/70 p-3 space-y-2.5 transition-colors hover:border-teal-200 hover:bg-teal-50/20"
+                class="rounded-lg border border-black/[0.08] bg-[#F9FAFB] p-3 space-y-3"
               >
                 <div class="flex items-center gap-2">
-                  <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-clinical-ink font-mono text-[11px] font-semibold text-teal-200 transition-transform group-hover:scale-105">
+                  <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white border border-black/10 text-[12px] font-medium text-[#4B5563] tabular-nums">
                     {{ idx + 1 }}
                   </span>
                   <div class="grid flex-1 grid-cols-1 sm:grid-cols-2 gap-2">
                     <input v-model="item.description" type="text" class="mf-input font-medium" placeholder="Description of goods" />
-                    <input v-model="item.subtitle" type="text" class="mf-input text-xs" placeholder="Technical note (e.g. Pack of 100 sheets)" />
+                    <input v-model="item.subtitle" type="text" class="mf-input text-[12px]" placeholder="Pack note (optional)" />
                   </div>
                   <button
                     type="button"
-                    class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                    class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9CA3AF] transition-colors duration-150 hover:bg-red-50 hover:text-red-600"
                     aria-label="Remove item"
                     @click="removeItem(idx)"
                   >
-                    <Trash2 class="h-4 w-4" />
+                    <Trash2 class="h-4 w-4" :stroke-width="1.5" />
                   </button>
                 </div>
 
                 <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 pl-8">
                   <div>
-                    <label class="text-[10px] font-semibold uppercase text-slate-500">HSN/SAC</label>
-                    <input v-model="item.hsn" type="text" class="mf-input py-1 font-mono text-xs mt-0.5" />
+                    <label class="text-[11px] font-medium text-[#6B7280] block mb-1">HSN</label>
+                    <input v-model="item.hsn" type="text" class="mf-input py-1.5 text-[12px] tabular-nums" />
                   </div>
                   <div>
-                    <label class="text-[10px] font-semibold uppercase text-slate-500">GST %</label>
-                    <div class="mt-0.5">
-                      <CustomSelect
-                        :model-value="item.gstRate"
-                        :options="gstRateOptions"
-                        mono
-                        compact
-                        @update:model-value="(v) => (item.gstRate = Number(v))"
-                      />
-                    </div>
+                    <label class="text-[11px] font-medium text-[#6B7280] block mb-1">GST</label>
+                    <CustomSelect
+                      :model-value="item.gstRate"
+                      :options="gstRateOptions"
+                      compact
+                      @update:model-value="(v) => (item.gstRate = Number(v))"
+                    />
                   </div>
                   <div>
-                    <label class="text-[10px] font-semibold uppercase text-slate-500">Qty</label>
-                    <input v-model.number="item.quantity" type="number" min="0" step="0.01" class="mf-input py-1 font-mono text-xs mt-0.5 tabular-nums" />
+                    <label class="text-[11px] font-medium text-[#6B7280] block mb-1">Qty</label>
+                    <input v-model.number="item.quantity" type="number" min="0" step="0.01" class="mf-input py-1.5 text-[12px] tabular-nums" />
                   </div>
                   <div>
-                    <label class="text-[10px] font-semibold uppercase text-slate-500">Unit</label>
-                    <input v-model="item.unit" type="text" class="mf-input py-1 font-mono text-xs uppercase mt-0.5" />
+                    <label class="text-[11px] font-medium text-[#6B7280] block mb-1">Unit</label>
+                    <input v-model="item.unit" type="text" class="mf-input py-1.5 text-[12px] uppercase" />
                   </div>
                   <div>
-                    <label class="text-[10px] font-semibold uppercase text-slate-500">Rate (₹)</label>
-                    <input v-model.number="item.rate" type="number" min="0" step="0.01" class="mf-input py-1 font-mono text-xs mt-0.5 tabular-nums" />
+                    <label class="text-[11px] font-medium text-[#6B7280] block mb-1">Rate (₹)</label>
+                    <input v-model.number="item.rate" type="number" min="0" step="0.01" class="mf-input py-1.5 text-[12px] tabular-nums" />
                   </div>
                   <div>
-                    <label class="text-[10px] font-semibold uppercase text-slate-500">Amount</label>
-                    <div class="mt-0.5 rounded-lg border border-slate-200 bg-white px-2 py-1 font-mono text-xs font-semibold text-right text-clinical-ink tabular-nums">
+                    <label class="text-[11px] font-medium text-[#6B7280] block mb-1">Amount</label>
+                    <div class="rounded-lg border border-black/10 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-right text-[#111827] tabular-nums">
                       {{ formatINR(lineAmount(item.quantity, item.rate)) }}
                     </div>
                   </div>
@@ -512,177 +453,211 @@ function printNow() {
               </div>
             </TransitionGroup>
 
-            <!-- Tax & Totals Summary -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 border-t border-slate-100 pt-3.5">
-              <div class="space-y-2.5">
+            <!-- Tax & Totals -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-black/[0.06] pt-4">
+              <div class="space-y-3">
                 <div>
-                  <label class="mf-label">Tax Mode</label>
+                  <label class="mf-label">Tax mode</label>
                   <CustomSelect
                     v-model="invoice.taxMode"
                     :options="taxModeOptions"
                     compact
                   />
                 </div>
-                <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                  <input v-model="invoice.enableRoundOff" type="checkbox" class="rounded border-slate-300 text-clinical-teal focus:ring-teal-500" />
-                  <span>Round off grand total to nearest ₹1</span>
+                <label class="inline-flex items-center gap-2 text-[13px] text-[#374151] cursor-pointer">
+                  <input
+                    v-model="invoice.enableRoundOff"
+                    type="checkbox"
+                    class="h-4 w-4 rounded border-black/20 text-[#0F766E] focus:ring-[#0F766E]/30 accent-[#0F766E]"
+                  />
+                  <span>Round off total to nearest ₹1</span>
                 </label>
-                <input v-model="invoice.notes" type="text" class="mf-input text-xs" placeholder="Optional note on bill (e.g. Store below 25°C)" />
+                <input v-model="invoice.notes" type="text" class="mf-input text-[12px]" placeholder="Note on bill (optional)" />
               </div>
 
-              <div class="rounded-xl border border-slate-200/80 bg-gradient-to-br from-slate-50 to-teal-50/40 p-3.5 space-y-1.5">
-                <div class="flex justify-between text-slate-600 text-xs">
+              <div class="rounded-lg border border-black/[0.08] bg-[#F9FAFB] p-4 space-y-2 tabular-nums">
+                <div class="flex justify-between text-[13px] text-[#4B5563]">
                   <span>Subtotal</span>
-                  <span class="font-mono tabular-nums">{{ formatINR(totals.subtotal, true) }}</span>
+                  <span>{{ formatINR(totals.subtotal, true) }}</span>
                 </div>
-                <div v-for="t in totals.taxRows" :key="t.label" class="flex justify-between text-slate-600 text-xs">
+                <div v-for="t in totals.taxRows" :key="t.label" class="flex justify-between text-[13px] text-[#4B5563]">
                   <span>{{ t.label }}</span>
-                  <span class="font-mono tabular-nums">{{ formatINR(t.amount, true) }}</span>
+                  <span>{{ formatINR(t.amount, true) }}</span>
                 </div>
-                <div v-if="invoice.enableRoundOff && totals.roundOff !== 0" class="flex justify-between text-slate-500 text-xs">
-                  <span>Round Off</span>
-                  <span class="font-mono tabular-nums">{{ totals.roundOff > 0 ? '+' : '' }}{{ formatINR(totals.roundOff) }}</span>
+                <div v-if="invoice.enableRoundOff && totals.roundOff !== 0" class="flex justify-between text-[12px] text-[#6B7280]">
+                  <span>Round off</span>
+                  <span>{{ totals.roundOff > 0 ? '+' : '' }}{{ formatINR(totals.roundOff) }}</span>
                 </div>
-                <div class="flex items-center justify-between border-t border-slate-300/80 pt-2 text-base font-bold text-clinical-ink">
-                  <span class="font-display">Grand Total</span>
-                  <span class="font-mono tabular-nums text-clinical-teal-dark text-lg">
-                    <NumberTicker :value="totals.grandTotal" prefix="₹ " :decimals="2" :duration="450" indian-format />
+                <div class="flex items-center justify-between border-t border-black/10 pt-2.5 text-[15px] font-semibold text-[#111827]">
+                  <span>Total</span>
+                  <span class="text-[#0F766E]">
+                    <NumberTicker :value="totals.grandTotal" prefix="₹ " :decimals="2" :duration="360" indian-format />
                   </span>
                 </div>
               </div>
             </div>
           </section>
 
-          <!-- 4. Smooth Animated Accordion: Seller Details -->
-          <section class="mf-card rounded-2xl overflow-hidden animate-rise delay-4">
+          <!-- 4. Seller Details (Accordion) -->
+          <section class="mf-card">
             <button
               type="button"
-              class="flex w-full items-center justify-between px-4 sm:px-5 py-3.5 text-left transition-colors hover:bg-slate-50/60"
+              class="flex w-full items-center justify-between px-5 py-4 text-left transition-colors duration-150 hover:bg-[#F9FAFB] rounded-xl"
               @click="showSellerPanel = !showSellerPanel"
             >
-              <div class="flex items-center gap-2.5">
-                <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
-                  <Building2 class="h-4 w-4" />
-                </span>
-                <div>
-                  <h2 class="font-display text-sm font-semibold text-clinical-ink">
-                    Your Seller Details ({{ company.name }})
-                  </h2>
-                  <p class="text-[11px] text-slate-500">Auto-saved · Address, GSTIN, PAN, Logo &amp; Signature</p>
-                </div>
+              <div>
+                <h2 class="text-[14px] font-semibold text-[#111827]">
+                  Seller details
+                </h2>
+                <p class="text-[12px] text-[#6B7280] mt-0.5">
+                  Address, GSTIN, PAN, logo, and signature
+                </p>
               </div>
               <ChevronDown
-                class="h-4 w-4 text-slate-400 transition-transform duration-300"
-                :class="showSellerPanel ? 'rotate-180 text-clinical-teal' : ''"
+                class="h-4 w-4 text-[#6B7280] transition-transform duration-200"
+                :stroke-width="1.5"
+                :class="showSellerPanel ? 'rotate-180 text-[#0F766E]' : ''"
               />
             </button>
 
             <div class="mf-accordion-body" :data-open="showSellerPanel">
               <div class="mf-accordion-inner">
-                <div class="border-t border-slate-100 p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="border-t border-black/[0.06] p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label class="mf-label">Business Name</label>
-                    <input v-model="company.name" type="text" class="mf-input font-semibold" />
+                    <label class="mf-label">Business name</label>
+                    <input v-model="company.name" type="text" class="mf-input font-medium" />
                   </div>
                   <div>
                     <label class="mf-label">Tagline</label>
                     <input v-model="company.tagline" type="text" class="mf-input" />
                   </div>
                   <div>
-                    <label class="mf-label">Sub-tagline</label>
+                    <label class="mf-label">Supply description</label>
                     <input v-model="company.subTagline" type="text" class="mf-input" />
                   </div>
                   <div>
-                    <label class="mf-label">Home State &amp; Code</label>
+                    <label class="mf-label">Home state and code</label>
                     <CustomSelect
                       :model-value="company.stateCode"
                       :options="stateOptions"
                       searchable
-                      mono
                       @update:model-value="onSellerStateChange"
                     />
                   </div>
                   <div>
-                    <label class="mf-label">Address Line 1</label>
+                    <label class="mf-label">Address line 1</label>
                     <input v-model="company.addressLine1" type="text" class="mf-input" />
                   </div>
                   <div>
-                    <label class="mf-label">Address Line 2 (City / PIN)</label>
+                    <label class="mf-label">City and PIN</label>
                     <input v-model="company.addressLine2" type="text" class="mf-input" />
                   </div>
                   <div>
                     <label class="mf-label">GSTIN / UIN</label>
-                    <input v-model="company.gstin" type="text" class="mf-input font-mono uppercase" />
+                    <input v-model="company.gstin" type="text" class="mf-input uppercase tabular-nums" />
                   </div>
                   <div>
                     <label class="mf-label">PAN</label>
-                    <input v-model="company.pan" type="text" class="mf-input font-mono uppercase" />
+                    <input v-model="company.pan" type="text" class="mf-input uppercase tabular-nums" />
                   </div>
                   <div>
-                    <label class="mf-label">E-Mail</label>
+                    <label class="mf-label">Email</label>
                     <input v-model="company.email" type="email" class="mf-input" />
                   </div>
                   <div>
                     <label class="mf-label">Phone</label>
-                    <input v-model="company.phone" type="tel" class="mf-input font-mono" />
+                    <input v-model="company.phone" type="tel" class="mf-input tabular-nums" />
                   </div>
+
+                  <!-- Clean Custom File Uploads (replaces ugly native file inputs) -->
                   <div>
-                    <label class="mf-label">Logo Image (Optional)</label>
-                    <input type="file" accept="image/*" class="text-xs text-slate-600" @change="handleImageUpload($event, 'logoDataUrl')" />
+                    <label class="mf-label">Logo</label>
+                    <div class="flex items-center gap-2">
+                      <label class="mf-btn-secondary py-1.5 text-[12px] cursor-pointer flex-1 justify-center">
+                        <Upload class="h-3.5 w-3.5 text-[#6B7280]" :stroke-width="1.5" />
+                        <span>{{ company.logoDataUrl ? 'Replace logo' : 'Upload logo' }}</span>
+                        <input type="file" accept="image/*" class="hidden" @change="handleImageUpload($event, 'logoDataUrl')" />
+                      </label>
+                      <button
+                        v-if="company.logoDataUrl"
+                        type="button"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-[#6B7280] hover:bg-red-50 hover:text-red-600"
+                        aria-label="Remove logo"
+                        @click="company.logoDataUrl = null"
+                      >
+                        <Trash2 class="h-3.5 w-3.5" :stroke-width="1.5" />
+                      </button>
+                    </div>
                   </div>
+
                   <div>
-                    <label class="mf-label">Signature / Stamp (Optional)</label>
-                    <input type="file" accept="image/*" class="text-xs text-slate-600" @change="handleImageUpload($event, 'signatureDataUrl')" />
+                    <label class="mf-label">Signature or stamp</label>
+                    <div class="flex items-center gap-2">
+                      <label class="mf-btn-secondary py-1.5 text-[12px] cursor-pointer flex-1 justify-center">
+                        <Upload class="h-3.5 w-3.5 text-[#6B7280]" :stroke-width="1.5" />
+                        <span>{{ company.signatureDataUrl ? 'Replace signature' : 'Upload signature' }}</span>
+                        <input type="file" accept="image/*" class="hidden" @change="handleImageUpload($event, 'signatureDataUrl')" />
+                      </label>
+                      <button
+                        v-if="company.signatureDataUrl"
+                        type="button"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 text-[#6B7280] hover:bg-red-50 hover:text-red-600"
+                        aria-label="Remove signature"
+                        @click="company.signatureDataUrl = null"
+                      >
+                        <Trash2 class="h-3.5 w-3.5" :stroke-width="1.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           </section>
 
-          <!-- 5. Smooth Animated Accordion: Bank Details -->
-          <section class="mf-card rounded-2xl overflow-hidden animate-rise delay-5">
+          <!-- 5. Bank Details (Accordion) -->
+          <section class="mf-card">
             <button
               type="button"
-              class="flex w-full items-center justify-between px-4 sm:px-5 py-3.5 text-left transition-colors hover:bg-slate-50/60"
+              class="flex w-full items-center justify-between px-5 py-4 text-left transition-colors duration-150 hover:bg-[#F9FAFB] rounded-xl"
               @click="showBankPanel = !showBankPanel"
             >
-              <div class="flex items-center gap-2.5">
-                <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
-                  <Landmark class="h-4 w-4" />
-                </span>
-                <div>
-                  <h2 class="font-display text-sm font-semibold text-clinical-ink">Bank Details &amp; Declaration</h2>
-                  <p class="text-[11px] text-slate-500">Auto-saved · Shown at bottom of printed bill</p>
-                </div>
+              <div>
+                <h2 class="text-[14px] font-semibold text-[#111827]">
+                  Bank details and declaration
+                </h2>
+                <p class="text-[12px] text-[#6B7280] mt-0.5">
+                  Printed at the bottom of the bill
+                </p>
               </div>
               <ChevronDown
-                class="h-4 w-4 text-slate-400 transition-transform duration-300"
-                :class="showBankPanel ? 'rotate-180 text-clinical-teal' : ''"
+                class="h-4 w-4 text-[#6B7280] transition-transform duration-200"
+                :stroke-width="1.5"
+                :class="showBankPanel ? 'rotate-180 text-[#0F766E]' : ''"
               />
             </button>
 
             <div class="mf-accordion-body" :data-open="showBankPanel">
               <div class="mf-accordion-inner">
-                <div class="border-t border-slate-100 p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="border-t border-black/[0.06] p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label class="mf-label">A/c Holder's Name</label>
+                    <label class="mf-label">Account holder</label>
                     <input v-model="company.bankAccountHolder" type="text" class="mf-input" />
                   </div>
                   <div>
-                    <label class="mf-label">Bank Name</label>
+                    <label class="mf-label">Bank name</label>
                     <input v-model="company.bankName" type="text" class="mf-input" />
                   </div>
                   <div>
-                    <label class="mf-label">Account Number</label>
-                    <input v-model="company.bankAccountNo" type="text" class="mf-input font-mono" />
+                    <label class="mf-label">Account number</label>
+                    <input v-model="company.bankAccountNo" type="text" class="mf-input tabular-nums" />
                   </div>
                   <div>
-                    <label class="mf-label">Branch &amp; IFSC</label>
-                    <input v-model="company.bankBranchAndIfsc" type="text" class="mf-input font-mono" />
+                    <label class="mf-label">Branch and IFSC</label>
+                    <input v-model="company.bankBranchAndIfsc" type="text" class="mf-input tabular-nums" />
                   </div>
                   <div class="sm:col-span-2">
                     <label class="mf-label">Declaration</label>
-                    <textarea v-model="company.declaration" rows="2" class="mf-input text-xs" />
+                    <textarea v-model="company.declaration" rows="2" class="mf-input text-[12px]" />
                   </div>
                 </div>
               </div>
@@ -690,67 +665,60 @@ function printNow() {
           </section>
         </div>
 
-        <!-- RIGHT: Dark Diagnostic Lightbox Desk with Live Floating A4 Sheet -->
-        <div class="xl:sticky xl:top-[82px] animate-sheet-in">
-          <div class="lightbox-desk rounded-3xl overflow-hidden border border-slate-800/80">
-            <!-- Desk Control Strip -->
-            <div class="flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-xs text-slate-300">
+        <!-- RIGHT: Live A4 Paper Mat (The Single Visual Moment) -->
+        <div class="xl:sticky xl:top-[76px]">
+          <div class="paper-mat rounded-xl overflow-hidden">
+            <div class="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-[12px] text-[#D1D5DB]">
               <div class="flex items-center gap-2">
-                <span class="h-2 w-2 rounded-full bg-teal-400 shadow-[0_0_8px_rgba(45,212,191,0.85)]" />
-                <span class="font-semibold uppercase tracking-[0.14em] text-[10.5px] text-slate-200">
-                  Live A4 Lightbox
-                </span>
-                <span class="font-mono text-[10.5px] text-slate-400">210 × 297 mm</span>
+                <span class="font-medium text-white">A4 preview</span>
+                <span class="text-[#9CA3AF] tabular-nums">210 × 297 mm</span>
               </div>
 
               <div class="flex items-center gap-1">
                 <button
                   type="button"
-                  class="rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
-                  title="Zoom out"
+                  class="rounded-md p-1.5 text-[#D1D5DB] transition-colors duration-150 hover:bg-white/10 hover:text-white"
+                  aria-label="Zoom out"
                   @click="zoomOut"
                 >
-                  <ZoomOut class="h-3.5 w-3.5" />
+                  <ZoomOut class="h-3.5 w-3.5" :stroke-width="1.5" />
                 </button>
-                <span class="w-11 text-center font-mono text-[10.5px] text-teal-200 tabular-nums">
+                <span class="w-10 text-center text-[12px] text-[#E5E7EB] tabular-nums">
                   {{ Math.round(previewZoom * 100) }}%
                 </span>
                 <button
                   type="button"
-                  class="rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
-                  title="Zoom in"
+                  class="rounded-md p-1.5 text-[#D1D5DB] transition-colors duration-150 hover:bg-white/10 hover:text-white"
+                  aria-label="Zoom in"
                   @click="zoomIn"
                 >
-                  <ZoomIn class="h-3.5 w-3.5" />
+                  <ZoomIn class="h-3.5 w-3.5" :stroke-width="1.5" />
                 </button>
                 <span class="mx-1 h-3.5 w-px bg-white/15" />
                 <button
                   type="button"
-                  class="rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
-                  title="Full Screen Preview"
+                  class="rounded-md p-1.5 text-[#D1D5DB] transition-colors duration-150 hover:bg-white/10 hover:text-white"
+                  aria-label="Full screen preview"
                   @click="store.openPrintPreview()"
                 >
-                  <Maximize2 class="h-3.5 w-3.5" />
+                  <Maximize2 class="h-3.5 w-3.5" :stroke-width="1.5" />
                 </button>
               </div>
             </div>
 
-            <!-- Floating Paper Stage -->
             <div
               class="overflow-auto p-4 sm:p-5 flex justify-center"
-              style="max-height: calc(100vh - 148px);"
+              style="max-height: calc(100vh - 140px);"
             >
               <div
-                class="origin-top shrink-0 transition-transform duration-300 ease-out"
+                class="origin-top shrink-0 transition-transform duration-200 ease-out"
                 :style="{
                   transform: `scale(${previewZoom})`,
                   width: '210mm',
                   marginBottom: `${-280 * (1 - previewZoom)}mm`
                 }"
               >
-                <div class="shadow-[0_30px_70px_-15px_rgba(0,0,0,0.65)] ring-1 ring-white/20">
-                  <BillSheetPrint :invoice="invoice" :company="company" />
-                </div>
+                <BillSheetPrint :invoice="invoice" :company="company" />
               </div>
             </div>
           </div>
@@ -759,7 +727,7 @@ function printNow() {
     </main>
   </div>
 
-  <!-- Full-screen Zoom Preview Modal -->
+  <!-- Full-screen Preview Modal -->
   <PrintPreviewModal
     :open="store.isPrintPreviewOpen.value"
     :invoice="invoice"

@@ -3,20 +3,17 @@
 @tailwind utilities;
 
 :root {
-  --font-display: 'Inter', system-ui, -apple-system, sans-serif;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
-
-  --surface-canvas: #eef2f5;
+  --surface-canvas: #f5f6f7;
   --surface-card: #ffffff;
-  --surface-desk: #0d1522;
-  --border-subtle: #dde4ec;
-  --ink-primary: #0b1526;
-  --ink-muted: #475569;
-  --accent-teal: #0f766e;
-  --accent-teal-bright: #14b8a6;
-  --accent-teal-dark: #0d5d56;
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --surface-mat: #23272e;
+  --border-hairline: rgba(17, 24, 39, 0.09);
+  --ink-primary: #111827;
+  --ink-secondary: #4b5563;
+  --ink-muted: #6b7280;
+  --accent: #0f766e;
+  --accent-hover: #0d625b;
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -26,7 +23,7 @@
     background-color: var(--surface-canvas);
     color: var(--ink-primary);
     font-family: var(--font-sans);
-    scroll-behavior: smooth;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 }
 
@@ -34,178 +31,60 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Precision form controls */
+/* Form primitives — quiet hairlines, sentence case, Inter */
 .mf-label {
-  @apply block text-[10.5px] font-semibold uppercase tracking-[0.07em] text-slate-500 mb-1;
+  @apply block text-[12px] font-medium text-[#4B5563] mb-1.5;
 }
 
 .mf-input {
-  @apply w-full rounded-lg border border-slate-200/90 bg-white px-3 py-1.5 text-sm text-clinical-ink placeholder:text-slate-400 transition-all duration-200 hover:border-slate-300 focus:border-clinical-teal focus:outline-none focus:ring-4 focus:ring-teal-500/10;
+  @apply w-full rounded-lg border border-black/10 bg-white px-3 py-2 text-[13px] text-[#111827] placeholder:text-[#9CA3AF] transition-colors duration-150 hover:border-black/20 focus:border-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/15;
 }
 
-.mf-select {
-  @apply w-full rounded-lg border border-slate-200/90 bg-white px-3 py-1.5 text-sm text-clinical-ink transition-all duration-200 hover:border-slate-300 focus:border-clinical-teal focus:outline-none focus:ring-4 focus:ring-teal-500/10;
+/* Native date input consistency */
+input[type='date'].mf-input {
+  color-scheme: light;
 }
 
-/* Tactile Buttons with Sheen */
+input[type='number'].mf-input {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Buttons — quiet, solid, 8px radius, zero glows or sheen */
 .mf-btn-primary {
-  position: relative;
-  overflow: hidden;
-  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-clinical-ink px-4 py-2 text-sm font-semibold text-white shadow-[0_6px_20px_-6px_rgba(11,21,38,0.55)] transition-all duration-200 hover:bg-[#13233d] hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-4 focus:ring-teal-500/25 disabled:opacity-50 disabled:pointer-events-none;
-}
-
-.mf-btn-primary::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    110deg,
-    transparent 20%,
-    rgba(94, 234, 212, 0.28) 48%,
-    transparent 76%
-  );
-  transform: translateX(-120%);
-  transition: transform 0.65s var(--ease-spring);
-}
-
-.mf-btn-primary:hover::after {
-  transform: translateX(120%);
-}
-
-.mf-btn-teal {
-  position: relative;
-  overflow: hidden;
-  @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#118a80] to-[#0c6860] px-4 py-2 text-sm font-semibold text-white shadow-[0_6px_20px_-6px_rgba(15,118,110,0.6),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-200 hover:brightness-105 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-4 focus:ring-teal-500/30;
-}
-
-.mf-btn-teal::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    110deg,
-    transparent 25%,
-    rgba(255, 255, 255, 0.26) 50%,
-    transparent 75%
-  );
-  transform: translateX(-130%);
-  transition: transform 0.7s var(--ease-spring);
-}
-
-.mf-btn-teal:hover::after {
-  transform: translateX(130%);
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-4 py-2 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#0D625B] active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/35 disabled:opacity-50 disabled:pointer-events-none;
 }
 
 .mf-btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-clinical-ink shadow-[0_1px_2px_rgba(11,21,38,0.04)] transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 hover:-translate-y-[1px] active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-4 focus:ring-teal-500/10 disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-black/10 bg-white px-3.5 py-2 text-[13px] font-medium text-[#111827] transition-colors duration-150 hover:bg-[#F9FAFB] hover:border-black/20 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-[#0F766E]/20 disabled:opacity-50;
 }
 
-/* Studio Card */
+/* Card — pure surface, hairline border, no persistent transform (keeps dropdowns unclipped) */
 .mf-card {
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(203, 213, 225, 0.7);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9) inset,
-    0 1px 2px rgba(11, 21, 38, 0.04),
-    0 12px 28px -18px rgba(11, 21, 38, 0.14);
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  background: var(--surface-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03);
 }
 
-.mf-card:hover {
-  border-color: rgba(15, 118, 110, 0.28);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9) inset,
-    0 2px 6px rgba(11, 21, 38, 0.05),
-    0 18px 36px -20px rgba(15, 118, 110, 0.18);
-}
-
-/* Choreographed Staggered Entrance */
-@keyframes mf-rise-in {
+/* Single subtle load entrance — animates opacity only after settling so z-index never traps */
+@keyframes mf-fade-in {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 
-@keyframes mf-sheet-settle {
-  from {
-    opacity: 0;
-    transform: translateY(22px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes mf-scan-line {
-  0%,
-  100% {
-    transform: translateY(-9px);
-    opacity: 0.35;
-  }
-  50% {
-    transform: translateY(9px);
-    opacity: 0.95;
-  }
-}
-
-@keyframes mf-rim-flow {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-
-.animate-rise {
-  animation: mf-rise-in 0.58s var(--ease-spring) both;
-}
-
-.animate-sheet-in {
-  animation: mf-sheet-settle 0.75s var(--ease-spring) 0.12s both;
-}
-
-.delay-1 {
-  animation-delay: 0.05s;
-}
-.delay-2 {
-  animation-delay: 0.11s;
-}
-.delay-3 {
-  animation-delay: 0.17s;
-}
-.delay-4 {
-  animation-delay: 0.23s;
-}
-.delay-5 {
-  animation-delay: 0.29s;
-}
-
-.scan-beam {
-  animation: mf-scan-line 2.8s ease-in-out infinite;
-}
-
-.rim-accent {
-  background: linear-gradient(90deg, #0b1526, #0f766e, #2dd4bf, #1e40af, #0b1526);
-  background-size: 260% 100%;
-  animation: mf-rim-flow 9s ease infinite;
+.animate-studio-in {
+  animation: mf-fade-in 0.3s var(--ease-ui) both;
 }
 
 /* Smooth CSS Grid Accordion */
 .mf-accordion-body {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.38s var(--ease-spring), opacity 0.28s ease;
+  transition: grid-template-rows 0.28s var(--ease-ui), opacity 0.22s ease;
   opacity: 0;
 }
 
@@ -220,50 +99,43 @@
 
 /* Line-Item TransitionGroup */
 .item-list-enter-active {
-  transition: all 0.38s var(--ease-spring);
+  transition: transform 0.24s var(--ease-ui), opacity 0.22s ease;
 }
 .item-list-leave-active {
-  transition: all 0.24s cubic-bezier(0.4, 0, 1, 1);
+  transition: transform 0.18s ease-in, opacity 0.16s ease;
 }
 .item-list-enter-from {
   opacity: 0;
-  transform: translateY(-10px) scale(0.98);
+  transform: translateY(-6px);
 }
 .item-list-leave-to {
   opacity: 0;
-  transform: translateX(18px) scale(0.97);
+  transform: translateX(12px);
 }
 .item-list-move {
-  transition: transform 0.35s var(--ease-spring);
+  transition: transform 0.24s var(--ease-ui);
 }
 
-/* Diagnostic Lightbox Desk */
-.lightbox-desk {
-  background-color: #0d1522;
-  background-image:
-    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(20, 184, 166, 0.16), transparent 65%),
-    linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
-  background-size: 100% 100%, 24px 24px, 24px 24px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 24px 60px -22px rgba(11, 21, 38, 0.45);
+/* Calm neutral paper mat for A4 sheet (zero gradients or glowing dots) */
+.paper-mat {
+  background-color: var(--surface-mat);
+  border: 1px solid rgba(17, 24, 39, 0.12);
 }
 
 /* Subtle scrollbar */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: rgba(17, 24, 39, 0.18);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: rgba(17, 24, 39, 0.3);
 }
 
 /* Exact A4 Print Stylesheet */
@@ -276,7 +148,7 @@
   html,
   body {
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #111827 !important;
     margin: 0 !important;
     padding: 0 !important;
     height: auto !important;

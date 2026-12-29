@@ -21,60 +21,51 @@ function triggerPrint() {
 <template>
   <Teleport to="body">
     <Transition
-      enter-active-class="transition duration-300 ease-out"
+      enter-active-class="transition duration-200 ease-out"
       enter-from-class="opacity-0"
       enter-to-class="opacity-100"
-      leave-active-class="transition duration-200 ease-in"
+      leave-active-class="transition duration-150 ease-in"
       leave-from-class="opacity-100"
       leave-to-class="opacity-0"
     >
       <div
         v-if="open"
-        class="no-print fixed inset-0 z-50 flex flex-col bg-[#080f1a]/88 backdrop-blur-md"
+        class="no-print fixed inset-0 z-50 flex flex-col bg-[#1F2329]"
         role="dialog"
         aria-modal="true"
         aria-label="A4 Print Preview"
       >
-        <!-- Top Bar -->
-        <div class="flex items-center justify-between border-b border-white/10 bg-[#0b1526]/90 px-5 py-3 text-white">
+        <!-- Quiet Top Bar -->
+        <div class="flex items-center justify-between border-b border-white/10 bg-[#181B20] px-6 py-3 text-white">
           <div class="flex items-center gap-3">
-            <span class="font-display text-base font-semibold tracking-tight">A4 Print Preview</span>
-            <span class="rounded-md border border-teal-400/25 bg-teal-400/10 px-2 py-0.5 font-mono text-xs text-teal-200">
-              {{ invoice.voucherNo }}
-            </span>
+            <span class="text-[14px] font-semibold">Print preview</span>
+            <span class="text-[12px] text-[#9CA3AF] tabular-nums">{{ invoice.voucherNo }}</span>
           </div>
-          <div class="flex items-center gap-2.5">
+          <div class="flex items-center gap-2">
             <button
               type="button"
-              class="mf-btn-teal py-1.5 text-sm"
+              class="mf-btn-primary py-1.5"
               @click="triggerPrint"
             >
-              <Printer class="h-4 w-4" />
+              <Printer class="h-4 w-4" :stroke-width="1.5" />
               <span>Print / Save PDF</span>
             </button>
             <button
               type="button"
-              class="inline-flex items-center justify-center rounded-xl border border-white/15 p-2 text-slate-200 transition-colors hover:bg-white/10"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 text-[#D1D5DB] transition-colors duration-150 hover:bg-white/10 hover:text-white"
               aria-label="Close preview"
               @click="emit('close')"
             >
-              <X class="h-4 w-4" />
+              <X class="h-4 w-4" :stroke-width="1.5" />
             </button>
           </div>
         </div>
 
-        <!-- Scrollable Lightbox A4 Sheet -->
-        <div class="flex-1 overflow-auto p-6 sm:p-10 flex justify-center lightbox-desk">
-          <Transition
-            appear
-            enter-active-class="transition duration-500 cubic-bezier(0.22,1,0.36,1)"
-            enter-from-class="opacity-0 scale-95 translate-y-4"
-            enter-to-class="opacity-100 scale-100 translate-y-0"
-          >
-            <div class="shrink-0">
-              <BillSheetPrint :invoice="invoice" :company="company" />
-            </div>
-          </Transition>
+        <!-- Centered A4 Sheet -->
+        <div class="flex-1 overflow-auto p-6 sm:p-10 flex justify-center">
+          <div class="shrink-0">
+            <BillSheetPrint :invoice="invoice" :company="company" />
+          </div>
         </div>
       </div>
     </Transition>
